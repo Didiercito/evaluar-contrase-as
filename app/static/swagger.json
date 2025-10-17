@@ -1,0 +1,399 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Password Strength Evaluator API",
+    "version": "1.0.0",
+    "description": "API RESTful para evaluar la fortaleza de contraseñas mediante el cálculo de entropía y verificación contra diccionario de contraseñas comunes",
+    "contact": {
+      "name": "API Support",
+      "email": "support@passwordeval.com"
+    },
+    "license": {
+      "name": "MIT",
+      "url": "https://opensource.org/licenses/MIT"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:5000",
+      "description": "Servidor de desarrollo"
+    },
+    {
+      "url": "https://api.passwordeval.com",
+      "description": "Servidor de producción"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Password Evaluation",
+      "description": "Endpoints para evaluar contraseñas"
+    },
+    {
+      "name": "Information",
+      "description": "Endpoints informativos"
+    }
+  ],
+  "paths": {
+    "/api/v1/password/evaluate": {
+      "post": {
+        "tags": ["Password Evaluation"],
+        "summary": "Evaluar fortaleza de contraseña",
+        "description": "Calcula la entropía, evalúa la fortaleza, verifica contra diccionario de contraseñas comunes y proporciona recomendaciones",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["password"],
+                "properties": {
+                  "password": {
+                    "type": "string",
+                    "description": "La contraseña a evaluar",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "example": "MyStr0ng!Pass#2024"
+                  }
+                }
+              },
+              "examples": {
+                "weak": {
+                  "summary": "Contraseña débil",
+                  "value": {
+                    "password": "123456"
+                  }
+                },
+                "strong": {
+                  "summary": "Contraseña fuerte",
+                  "value": {
+                    "password": "MyStr0ng!Pass#2024"
+                  }
+                },
+                "common": {
+                  "summary": "Contraseña común",
+                  "value": {
+                    "password": "password123"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Evaluación exitosa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "password_length": {
+                      "type": "integer",
+                      "description": "Longitud de la contraseña (L)",
+                      "example": 18
+                    },
+                    "character_space": {
+                      "type": "integer",
+                      "description": "Tamaño del alfabeto utilizado (N)",
+                      "example": 94
+                    },
+                    "entropy": {
+                      "type": "number",
+                      "format": "float",
+                      "description": "Entropía en bits (E = L × log₂(N))",
+                      "example": 118.4
+                    },
+                    "strength": {
+                      "type": "string",
+                      "description": "Categoría de fortaleza",
+                      "enum": ["Débil", "Aceptable", "Fuerte", "Muy Fuerte"],
+                      "example": "Muy Fuerte"
+                    },
+                    "is_common": {
+                      "type": "boolean",
+                      "description": "Indica si la contraseña está en el diccionario de contraseñas comunes",
+                      "example": false
+                    },
+                    "estimated_crack_time": {
+                      "type": "string",
+                      "description": "Tiempo estimado para crackear la contraseña (asumiendo 10^11 intentos/segundo)",
+                      "example": "3.7e+25 años"
+                    },
+                    "recommendations": {
+                      "type": "array",
+                      "description": "Lista de recomendaciones para mejorar la contraseña",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": ["✅ ¡Excelente! Esta es una contraseña muy fuerte"]
+                    }
+                  }
+                },
+                "examples": {
+                  "weak_response": {
+                    "summary": "Respuesta para contraseña débil",
+                    "value": {
+                      "password_length": 6,
+                      "character_space": 10,
+                      "entropy": 19.93,
+                      "strength": "Débil",
+                      "is_common": true,
+                      "estimated_crack_time": "Menos de 1 segundo",
+                      "recommendations": [
+                        "⚠️ Esta contraseña aparece en listas de contraseñas filtradas. Cámbiala inmediatamente.",
+                        "📏 Usa al menos 8 caracteres",
+                        "🔡 Agrega letras minúsculas",
+                        "🔠 Agrega letras mayúsculas",
+                        "🔣 Agrega caracteres especiales (!@#$%^&*)",
+                        "🔐 Esta contraseña es muy débil. Considera usar un generador de contraseñas"
+                      ]
+                    }
+                  },
+                  "strong_response": {
+                    "summary": "Respuesta para contraseña fuerte",
+                    "value": {
+                      "password_length": 18,
+                      "character_space": 94,
+                      "entropy": 118.4,
+                      "strength": "Muy Fuerte",
+                      "is_common": false,
+                      "estimated_crack_time": "3.7e+25 años",
+                      "recommendations": [
+                        "✅ ¡Excelente! Esta es una contraseña muy fuerte"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Solicitud inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Descripción del error"
+                    }
+                  }
+                },
+                "examples": {
+                  "missing_password": {
+                    "summary": "Falta el campo password",
+                    "value": {
+                      "error": "Se requiere el campo 'password'"
+                    }
+                  },
+                  "invalid_content_type": {
+                    "summary": "Content-Type inválido",
+                    "value": {
+                      "error": "Content-Type debe ser application/json"
+                    }
+                  },
+                  "password_too_long": {
+                    "summary": "Contraseña muy larga",
+                    "value": {
+                      "error": "La contraseña excede la longitud máxima de 128 caracteres"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "Error interno al procesar la solicitud"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/password/info": {
+      "get": {
+        "tags": ["Information"],
+        "summary": "Información sobre el cálculo de entropía",
+        "description": "Retorna información detallada sobre cómo se calcula la entropía y las categorías de fortaleza",
+        "responses": {
+          "200": {
+            "description": "Información obtenida exitosamente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "description": {
+                      "type": "string"
+                    },
+                    "formula": {
+                      "type": "string"
+                    },
+                    "variables": {
+                      "type": "object"
+                    },
+                    "strength_categories": {
+                      "type": "object"
+                    },
+                    "character_sets": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/password/report": {
+      "post": {
+        "tags": ["Password Evaluation"],
+        "summary": "Generar reporte PDF de evaluación",
+        "description": "Genera un reporte detallado en PDF de la evaluación de contraseña",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["password"],
+                "properties": {
+                  "password": {
+                    "type": "string",
+                    "description": "La contraseña a evaluar",
+                    "example": "MyStr0ng!Pass#2024"
+                  },
+                  "include_recommendations": {
+                    "type": "boolean",
+                    "description": "Incluir recomendaciones en el reporte",
+                    "default": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reporte PDF generado exitosamente",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Solicitud inválida"
+          },
+          "500": {
+            "description": "Error del servidor"
+          }
+        }
+      }
+    },
+    "/api/v1/password/batch": {
+      "post": {
+        "tags": ["Password Evaluation"],
+        "summary": "Evaluar múltiples contraseñas",
+        "description": "Evalúa un lote de contraseñas y retorna estadísticas agregadas",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["passwords"],
+                "properties": {
+                  "passwords": {
+                    "type": "array",
+                    "description": "Lista de contraseñas a evaluar",
+                    "maxItems": 100,
+                    "items": {
+                      "type": "string"
+                    },
+                    "example": ["password123", "MyStr0ng!Pass", "admin"]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Evaluación exitosa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "total_evaluated": {
+                      "type": "integer"
+                    },
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "statistics": {
+                      "type": "object",
+                      "properties": {
+                        "weak_count": {
+                          "type": "integer"
+                        },
+                        "acceptable_count": {
+                          "type": "integer"
+                        },
+                        "strong_count": {
+                          "type": "integer"
+                        },
+                        "very_strong_count": {
+                          "type": "integer"
+                        },
+                        "common_passwords_count": {
+                          "type": "integer"
+                        },
+                        "average_entropy": {
+                          "type": "number"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Solicitud inválida"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "ApiKeyAuth": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key",
+        "description": "API Key para autenticación (opcional para desarrollo)"
+      }
+    }
+  }
+}
